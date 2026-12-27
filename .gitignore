@@ -1,0 +1,10 @@
+Platform/
+platformer/
+*.png
+node_modules/
+dist/
+.env*
+*.local
+artifacts/
+.qa*
+*.log
