@@ -1,8 +1,9 @@
-import * as THREE from 'three'
+﻿import * as THREE from 'three'
 
 type Fall = { x: number; z: number; y: number; width: number }
 const level = 4.4
-const width = 192, length = 640
+const width = 192,
+  length = 640
 
 // A seamless atlas. RG stores slopes, B stores the ridges between cells
 // of light on the bed, and A stores smooth noise for falling streaks.
@@ -17,34 +18,43 @@ function ripples() {
     const grid = Float32Array.from({ length: count * count }, random)
     const sample = (x: number, y: number) => grid[(x % count) + (y % count) * count]
     for (let j = 0; j < n; j++) {
-      const y = j * count / n, v = Math.floor(y), b = smooth(y - v)
+      const y = (j * count) / n,
+        v = Math.floor(y),
+        b = smooth(y - v)
       for (let i = 0; i < n; i++) {
-        const x = i * count / n, u = Math.floor(x), a = smooth(x - u)
+        const x = (i * count) / n,
+          u = Math.floor(x),
+          a = smooth(x - u)
         const top = sample(u, v) * (1 - a) + sample(u + 1, v) * a
         const bottom = sample(u, v + 1) * (1 - a) + sample(u + 1, v + 1) * a
-        noise[j*n+i] += (top * (1 - b) + bottom * b) * 4.25 / count
+        noise[j * n + i] += ((top * (1 - b) + bottom * b) * 4.25) / count
       }
     }
   }
   const cells = 12
   const points = Float32Array.from({ length: cells * cells * 2 }, random)
   const height = (x: number, y: number) => noise[(x & 255) + (y & 255) * n]
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const k = (j * n + i) * 4
-    const x = i * cells / n, y = j * cells / n
-    let first = 10, second = 10
-    for (let v = Math.floor(y)-1; v <= y+1; v++) for (let u = Math.floor(x)-1; u <= x+1; u++) {
-      const p = ((u+cells)%cells + (v+cells)%cells * cells)*2
-      const dx = u + points[p] - x, dy = v + points[p+1] - y
-      const d = dx*dx + dy*dy
-      second = Math.min(second, Math.max(first, d))
-      first = Math.min(first, d)
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const k = (j * n + i) * 4
+      const x = (i * cells) / n,
+        y = (j * cells) / n
+      let first = 10,
+        second = 10
+      for (let v = Math.floor(y) - 1; v <= y + 1; v++)
+        for (let u = Math.floor(x) - 1; u <= x + 1; u++) {
+          const p = (((u + cells) % cells) + ((v + cells) % cells) * cells) * 2
+          const dx = u + points[p] - x,
+            dy = v + points[p + 1] - y
+          const d = dx * dx + dy * dy
+          second = Math.min(second, Math.max(first, d))
+          first = Math.min(first, d)
+        }
+      data[k] = THREE.MathUtils.clamp(128 + (height(i + 1, j) - height(i - 1, j)) * 1650, 0, 255)
+      data[k + 1] = THREE.MathUtils.clamp(128 + (height(i, j + 1) - height(i, j - 1)) * 1650, 0, 255)
+      data[k + 2] = 255 * Math.exp(-10 * (second - first))
+      data[k + 3] = 255 * height(i, j)
     }
-    data[k] = THREE.MathUtils.clamp(128 + (height(i+1,j) - height(i-1,j))*1650, 0, 255)
-    data[k+1] = THREE.MathUtils.clamp(128 + (height(i,j+1) - height(i,j-1))*1650, 0, 255)
-    data[k+2] = 255 * Math.exp(-10 * (second - first))
-    data[k+3] = 255 * height(i,j)
-  }
   const map = new THREE.DataTexture(data, n, n)
   map.wrapS = map.wrapT = THREE.RepeatWrapping
   map.magFilter = THREE.LinearFilter
@@ -68,22 +78,40 @@ function lakeBed(terrain: (x: number, z: number) => number, falls: Fall[]) {
         const depth = x < 96 ? level - terrain(x, z) : -1
         if (depth <= 0) {
           if (x > from) {
-            spans.push(from,level,z, from,level,z+1, x,level,z+1,
-              from,level,z, x,level,z+1, x,level,z)
+            spans.push(
+              from,
+              level,
+              z,
+              from,
+              level,
+              z + 1,
+              x,
+              level,
+              z + 1,
+              from,
+              level,
+              z,
+              x,
+              level,
+              z + 1,
+              x,
+              level,
+              z,
+            )
             box.expandByPoint(point.set(from, level, z))
-            box.expandByPoint(point.set(x, level, z+1))
+            box.expandByPoint(point.set(x, level, z + 1))
           }
           from = x + 1
         }
         if (x === 96) continue
-        const k = ((z+576)*width + x+96)*4
+        const k = ((z + 576) * width + x + 96) * 4
         bytes[k] = THREE.MathUtils.clamp(depth * 40, 0, 255)
-        bytes[k+1] = depth <= 0 ? 255 : 0
+        bytes[k + 1] = depth <= 0 ? 255 : 0
         for (const fall of falls) {
           const dz = z + 0.5 - fall.z - 1
           if (Math.abs(dz) > 5) continue
           const dx = Math.max(0, Math.abs(x + 0.5 - fall.x) - fall.width * 0.5)
-          bytes[k+2] = Math.max(bytes[k+2], 255 * Math.exp(-0.28 * (dx*dx + dz*dz)))
+          bytes[k + 2] = Math.max(bytes[k + 2], 255 * Math.exp(-0.28 * (dx * dx + dz * dz)))
         }
       }
     }
@@ -110,7 +138,9 @@ const finish = /* glsl */ `
   }
 `
 
-const lakeFragment = common + /* glsl */ `
+const lakeFragment =
+  common +
+  /* glsl */ `
   varying vec3 world;
   uniform sampler2D bed, mirrorMap;
   uniform mat4 mirrorVP;
@@ -152,9 +182,12 @@ const lakeFragment = common + /* glsl */ `
     float foam = max(fringe, smoothstep(.16,.96, depth.z*(.7+b.a)+.09*a.b));
     color = mix(color,vec3(.85,1.,1.)*(.12+.88*day),foam);
     gl_FragColor = vec4(color, min(.98,.37+.33*deep+.44*fresnel+.55*foam+spec+sparkle));
-` + finish
+` +
+  finish
 
-const flowing = common + /* glsl */ `
+const flowing =
+  common +
+  /* glsl */ `
   varying vec2 st;
   uniform vec2 size;
   void main() {
@@ -170,14 +203,19 @@ const flowing = common + /* glsl */ `
     float edge = smoothstep(.0,.12,min(st.x,1.-st.x) + .12*(stream-.45));
     vec3 water = mix(vec3(.035,.45,.58),vec3(.90,1.,1.),white);
     gl_FragColor = vec4(water*(.12+.88*day),edge*(.6+.4*white));
-` + finish
+` +
+  finish
 
 function addFall(fall: Fall, shared: Record<string, THREE.IUniform>, scene: THREE.Scene) {
   const height = fall.y - level
-  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(fall.width, height, 24, 24),
+  const curtain = new THREE.Mesh(
+    new THREE.PlaneGeometry(fall.width, height, 24, 24),
     new THREE.ShaderMaterial({
       uniforms: { ...shared, size: { value: new THREE.Vector2(fall.width, height) } },
-      transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      side: THREE.DoubleSide,
       forceSinglePass: true,
       vertexShader: /* glsl */ `
         #include <fog_pars_vertex>
@@ -194,22 +232,27 @@ function addFall(fall: Fall, shared: Record<string, THREE.IUniform>, scene: THRE
           #include <fog_vertex>
         }
       `,
-      fragmentShader: flowing
-    }))
-  curtain.position.set(fall.x, level + height/2, fall.z)
+      fragmentShader: flowing,
+    }),
+  )
+  curtain.position.set(fall.x, level + height / 2, fall.z)
   curtain.renderOrder = 1
   scene.add(curtain)
 
   const count = Math.ceil(24 * fall.width)
   const seeds = new Float32Array(count * 3)
-  for (let i = 0; i < seeds.length; i++) seeds[i] = i * .75487767 % 1
+  for (let i = 0; i < seeds.length; i++) seeds[i] = (i * 0.75487767) % 1
   const drops = new THREE.BufferGeometry()
   drops.setAttribute('position', new THREE.BufferAttribute(seeds, 3))
   drops.boundingSphere = new THREE.Sphere(new THREE.Vector3(), fall.width / 2 + 4)
-  const spray = new THREE.Points(drops, new THREE.ShaderMaterial({
-    uniforms: { ...shared, span: { value: fall.width } },
-    transparent: true, depthWrite: false, fog: true,
-    vertexShader: /* glsl */ `
+  const spray = new THREE.Points(
+    drops,
+    new THREE.ShaderMaterial({
+      uniforms: { ...shared, span: { value: fall.width } },
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      vertexShader: /* glsl */ `
       #include <fog_pars_vertex>
       uniform float clockTime, span, resolutionY;
       varying float alpha;
@@ -227,14 +270,18 @@ function addFall(fall: Fall, shared: Record<string, THREE.IUniform>, scene: THRE
         #include <fog_vertex>
       }
     `,
-    fragmentShader: common + /* glsl */ `
+      fragmentShader:
+        common +
+        /* glsl */ `
       varying float alpha;
       void main(){
         float fade = 1.-smoothstep(.0,.5,length(gl_PointCoord-.5));
         gl_FragColor = vec4(vec3(.76,.96,1.)*(.12+.88*day),alpha*fade);
-    ` + finish
-  }))
-  spray.position.set(fall.x, level, fall.z + .96)
+    ` +
+        finish,
+    }),
+  )
+  spray.position.set(fall.x, level, fall.z + 0.96)
   spray.renderOrder = 2
   scene.add(spray)
 }
@@ -244,22 +291,39 @@ export function water(
   renderer: THREE.WebGLRenderer,
   camera: THREE.PerspectiveCamera,
   terrain: (x: number, z: number) => number,
-  falls: Fall[]
+  falls: Fall[],
 ) {
   const { surface, bed, bounds } = lakeBed(terrain, falls)
-  const atlas = { value: ripples() }, clockTime = { value: 0 }, day = { value: 1 }
+  const atlas = { value: ripples() },
+    clockTime = { value: 0 },
+    day = { value: 1 }
   const resolutionY = { value: 1 }
-  const shared = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), atlas, clockTime, day, resolutionY }
+  const shared = {
+    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    atlas,
+    clockTime,
+    day,
+    resolutionY,
+  }
   for (const fall of falls) addFall(fall, shared, scene)
   const target = new THREE.WebGLRenderTarget(1, 1)
   const mirror = new THREE.PerspectiveCamera()
   const mirrorVP = new THREE.Matrix4()
   const reflecting = { value: false }
-  const lake = new THREE.Mesh(surface, new THREE.ShaderMaterial({
-    uniforms: { ...shared, bed: { value: bed }, mirrorMap: { value: target.texture },
-      mirrorVP: { value: mirrorVP }, reflecting },
-    transparent: true, depthWrite: false, fog: true,
-    vertexShader: /* glsl */ `
+  const lake = new THREE.Mesh(
+    surface,
+    new THREE.ShaderMaterial({
+      uniforms: {
+        ...shared,
+        bed: { value: bed },
+        mirrorMap: { value: target.texture },
+        mirrorVP: { value: mirrorVP },
+        reflecting,
+      },
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      vertexShader: /* glsl */ `
       #include <fog_pars_vertex>
       varying vec3 world;
       void main(){
@@ -269,14 +333,19 @@ export function water(
         #include <fog_vertex>
       }
     `,
-    fragmentShader: lakeFragment
-  }))
+      fragmentShader: lakeFragment,
+    }),
+  )
   scene.add(lake)
 
-  const plane = new THREE.Plane(), up = new THREE.Vector3(0, 1, 0)
-  const look = new THREE.Vector3(), view = new THREE.Matrix4()
-  const clip = new THREE.Vector4(), far = new THREE.Vector4()
-  const frustum = new THREE.Frustum(), size = new THREE.Vector2()
+  const plane = new THREE.Plane(),
+    up = new THREE.Vector3(0, 1, 0)
+  const look = new THREE.Vector3(),
+    view = new THREE.Matrix4()
+  const clip = new THREE.Vector4(),
+    far = new THREE.Vector4()
+  const frustum = new THREE.Frustum(),
+    size = new THREE.Vector2()
   let lastProbe = -Infinity
   return (time: number, quality: number, daylight: number) => {
     day.value = daylight
@@ -284,17 +353,19 @@ export function water(
     renderer.getDrawingBufferSize(size)
     resolutionY.value = size.y
     camera.updateWorldMatrix(true, false)
-    frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    lake.visible = bounds.some(box => frustum.intersectsBox(box))
+    frustum.setFromProjectionMatrix(
+      view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+    lake.visible = bounds.some((box) => frustum.intersectsBox(box))
     if (!quality || !lake.visible || camera.matrixWorld.elements[13] <= level) {
       reflecting.value = false
       return
     }
     // Project with the last probe's own matrix between refreshes, so a
     // camera turn does not drag a cached reflection across the lake.
-    if (quality === 1 && reflecting.value && time >= lastProbe && time-lastProbe < 1/30) return
+    if (quality === 1 && reflecting.value && time >= lastProbe && time - lastProbe < 0.031) return
     mirror.position.setFromMatrixPosition(camera.matrixWorld)
-    mirror.position.y = 2*level - mirror.position.y
+    mirror.position.y = 2 * level - mirror.position.y
     camera.getWorldDirection(look)
     look.y *= -1
     mirror.up.setFromMatrixColumn(camera.matrixWorld, 1)
@@ -303,15 +374,15 @@ export function water(
     mirror.updateMatrixWorld()
     mirror.projectionMatrix.copy(camera.projectionMatrix)
     // Oblique near plane clips out the lake bed and the back of the bank.
-    plane.set(up, -level+.01).applyMatrix4(mirror.matrixWorldInverse)
+    plane.set(up, -level + 0.01).applyMatrix4(mirror.matrixWorldInverse)
     clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant)
-    far.set(Math.sign(clip.x),Math.sign(clip.y),1,1).applyMatrix4(camera.projectionMatrixInverse)
+    far.set(Math.sign(clip.x), Math.sign(clip.y), 1, 1).applyMatrix4(camera.projectionMatrixInverse)
     const span = clip.dot(far)
-    if (span <= .0001) {
+    if (span <= 0.0001) {
       reflecting.value = false
       return
     }
-    clip.multiplyScalar(2/span)
+    clip.multiplyScalar(2 / span)
     const m = mirror.projectionMatrix.elements
     m[2] = clip.x
     m[6] = clip.y
@@ -320,9 +391,13 @@ export function water(
     mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert()
     mirrorVP.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)
 
-    const scale = Math.min(quality === 2 ? .65 : .36, (quality === 2 ? 1280 : 640)/Math.max(1,size.x))
-    target.setSize(Math.max(1,Math.round(size.x*scale)),Math.max(1,Math.round(size.y*scale)))
-    const previous = renderer.getRenderTarget(), shadows = renderer.shadowMap.autoUpdate
+    const scale = Math.min(
+      quality === 2 ? 0.65 : 0.36,
+      (quality === 2 ? 1280 : 640) / Math.max(1, size.x),
+    )
+    target.setSize(Math.max(1, Math.round(size.x * scale)), Math.max(1, Math.round(size.y * scale)))
+    const previous = renderer.getRenderTarget(),
+      shadows = renderer.shadowMap.autoUpdate
     lake.visible = false
     renderer.shadowMap.autoUpdate = false
     resolutionY.value = target.height

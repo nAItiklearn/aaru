@@ -1,5 +1,35 @@
 ﻿# Aaru
 
-An original MIT licensed voxel adventure in Three.js, TypeScript and Vite. Read [the design](DESIGN.md) and [progress](PLAN.md).
+[Play in your browser](https://naitiklearn.github.io/aaru/) · [World design](DESIGN.md) · [Checklist](PLAN.md)
 
-Use Node 24. Run `npm ci`, then `npm run dev`. WASD moves, Shift runs, Space jumps. Click to capture the mouse or use arrow keys to look. Run `npm test` and `npm run build` before pushing. The valley is 192 × 640 blocks. Press Q to cycle Medium, Ultra and Low. Walk north down the trail into Bellwater, then across the causeway through the four passes.
+Aaru is an original voxel adventure built with Three.js, TypeScript and Vite. In **Begin adventure**, answer the bells of Bellwater Hollow to raise the first crossing. A correct phrase becomes a checkpoint on this browser. The last echo flows backwards.
+
+**Explore all five regions** opens the trail from the start and leaves adventure progress alone. Follow it north through the saffron mill, the observatory and the ice aqueduct to the solar ring. Bellwater is the playable story chapter. The other four landscapes are open for exploration while their adventures await playtesting and approval.
+
+## Desktop controls
+
+| Input | Action |
+| --- | --- |
+| WASD, Shift, Space | Move, run, jump |
+| Mouse or arrow keys | Look |
+| E | Listen or replay at the bell tower |
+| 1, 2, 3 or aim and click | Answer with the left, middle or right bell |
+| R | Return to checkpoint or current exploration ridge |
+| Esc or P | Pause, resume, switch mode, mute or restart |
+| Q | Cycle graphics quality |
+
+Use a keyboard and a WebGL2 browser. If the mouse is released, click the scene to recapture it. Progress is local to the browser and site. Clearing site data removes it.
+
+## Development
+
+Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Run `npm test` for the movement, world, mesh and echo checks. Run `npm run build` for TypeScript and the production bundle, then `npm run preview` to serve it locally.
+
+The 192 × 640 block landscape uses a deterministic height field. Collision uses the same field as the worker mesh. Each worker merges coplanar rectangles and cliff faces, then transfers indexed geometry. Water reflections use a separate camera on Medium and Ultra. Medium caps the internal resolution at 1.44 million pixels. Low scales down the drawing buffer and uses sky reflections. Art, textures and sound effects are generated in code.
+
+For the browser playthrough, install Chrome, start the preview on port 4188 with `npm run preview -- --port 4188`, then run `node tests/playthrough.mjs`. The script uses a fresh browser context and writes screenshots to `artifacts/`.
+
+GitHub Actions runs tests and builds on pushes to main. Pages publishes only the contents of `dist`. For forks, select GitHub Actions as the Pages source.
+
+## License
+
+[MIT](LICENSE).
