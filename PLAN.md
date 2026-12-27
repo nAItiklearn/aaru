@@ -2,7 +2,7 @@
 
 - [x] Map the five regions and their restoration story.
 - [x] First person movement, stairs, jumps, camera and collision.
-- [ ] Generate the connected world, mesh chunks greedily in workers and check traversal.
+- [x] Generate the connected world, mesh chunks greedily in workers and check traversal.
 - [ ] Dress each region, light the valley, animate water, sky, foliage and fork. Add quality controls.
 - [ ] Complete Bellwater with echo puzzle, checkpoints, restoration and crossing.
 - [ ] Review browser captures, retry and save. Build, test and publish to Pages.

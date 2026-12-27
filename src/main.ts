@@ -1,4 +1,6 @@
-import * as T from 'three'
+﻿import * as T from 'three'
+import {chunks} from './chunks'
+import {walkHeight} from './world'
 import {Walker} from './walker'
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.055,360)
 const renderer=new T.WebGLRenderer({antialias:true})
@@ -12,11 +14,10 @@ scene.background=new T.Color(0xaad7ee)
 scene.add(new T.HemisphereLight(0xfffaff,0x868590,1.7))
 const sun=new T.DirectionalLight(0xffefce,2)
 sun.position.set(20,40,9);scene.add(sun)
-const p=new Walker((x,z)=>Math.abs(x)>12||z>48||z<0?Infinity:Math.floor(z/5))
-for(let i=0;i<10;i++){
-  const mesh=new T.Mesh(new T.BoxGeometry(24,1+i,5),new T.MeshLambertMaterial({color:i%2?0xa5bd5f:0x7ba669}))
-  mesh.position.set(0,(i-1)/2,2.5+i*5);scene.add(mesh)
-}
+scene.fog=new T.FogExp2(0xaad7ee,.009)
+const p=new Walker((x,z)=>walkHeight(x,z,true))
+const span=new T.Mesh(new T.BoxGeometry(4,1,24),new T.MeshLambertMaterial({color:0xa88455}))
+span.position.set(0,6.5,-28);scene.add(span)
 renderer.domElement.onclick=()=>renderer.domElement.requestPointerLock()
 window.onmousemove=e=>{
   if(document.pointerLockElement){p.yaw-=e.movementX*.002;p.pitch-=e.movementY*.002}
@@ -32,5 +33,7 @@ function frame(now:number){
   renderer.render(scene,camera)
   requestAnimationFrame(frame)
 }
-if(import.meta.env.DEV)Object.assign(window,{walker:p})
-requestAnimationFrame(frame)
+chunks(scene).then(()=>{
+ if(import.meta.env.DEV)Object.assign(window,{walker:p,renderer})
+ requestAnimationFrame(frame)
+})
