@@ -149,6 +149,11 @@ export function landmarks(scene: T.Scene) {
       sails.box(j * c - s, j * s + c, 0.08, 0.96, 2.3, 0.2, j % 6 === 4 ? 0xd14c2f : 0xffdf95, a)
   }
   sails.box(0, 0, 0, 1.8, 1.8, 1.8, brass)
+  sails.box(0, 11, 0.32, 2.3, 2.3, 0.22, slate, Math.PI / 4)
+  sails.box(0, 11, 0.49, 1.56, 1.56, 0.22, 0x45ffed, Math.PI / 4)
+  box(-5, 33.8, millZ + 1, 0.36, 7, 0.33, wood)
+  box(-5, 37.3, millZ + 2, 0.35, 0.34, 2.5, wood)
+  box(-5, 37.3, millZ + 3.35, 1.89, 1.89, 0.36, brass, Math.PI / 4)
   const rotor = sails.finish(scene)
   rotor.position.set(-5, 24, millZ + 4.35)
   // Two arcs of the observatory, an ice aqueduct, and the final sun dial.
@@ -203,8 +208,8 @@ export function landmarks(scene: T.Scene) {
   return {
     blocked: (x: number, z: number) =>
       walls.some(([a, b, r]) => Math.abs(x - a) < r && Math.abs(z - b) < r),
-    update(t: number, rise: number) {
-      rotor.rotation.z = t * 0.29
+    update(t: number, rise: number, angle = 0, stage = 0) {
+      rotor.rotation.z = stage < 5 ? -t * 0.29 : stage === 5 ? -angle * Math.PI * 2 : 0
       sections.forEach((s, i) => {
         s.position.y = -5 * (1 - T.MathUtils.smoothstep(rise - i * 0.14, 0, 0.72))
       })

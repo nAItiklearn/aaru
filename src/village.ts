@@ -47,7 +47,7 @@ function lantern(body: Boxes, light: Boxes, x: number, y: number, z: number) {
 
 function person(
   parent: T.Object3D,
-  name: 'Oru' | 'Linn' | 'Sava',
+  name: 'Oru' | 'Linn' | 'Pilot' | 'Sava',
   x: number,
   y: number,
   z: number,
@@ -59,18 +59,25 @@ function person(
   figure.rotation.y = yaw
   parent.add(figure)
   const pilot = name === 'Oru',
-    child = name === 'Linn'
+    child = name === 'Linn' || name === 'Pilot'
   const skin = pilot ? 0xb86a41 : child ? 0xe79c64 : 0x9e5634
   const hair = pilot ? 0xdfd1ba : child ? 0x3d2535 : 0x642c22
   const coat = pilot ? blue : child ? 0x3c7889 : 0x874339
   const scarf = pilot ? turquoise : child ? 0xe7492b : amber
-  if (child) figure.scale.setScalar(0.81)
+  if (name === 'Linn') figure.scale.setScalar(0.81)
   const b = kit(),
     h = kit()
   for (const s of [-1, 1]) {
-    b.box(s * 0.142, 0.34, 0, 0.246, 0.62, 0.265, steel)
-    b.box(s * 0.144, 0.126, 0.052, 0.26, 0.225, 0.37, walnut)
-    b.box(s * 0.144, 0.22, 0.038, 0.28, 0.082, 0.315, pine)
+    const leg = name === 'Linn' ? kit() : b
+    const hip = name === 'Linn' ? 0.63 : 0
+    leg.box(s * 0.142, 0.34 - hip, 0, 0.246, 0.62, 0.265, steel)
+    leg.box(s * 0.144, 0.126 - hip, 0.052, 0.26, 0.225, 0.37, walnut)
+    leg.box(s * 0.144, 0.22 - hip, 0.038, 0.28, 0.082, 0.315, pine)
+    if (hip) {
+      const foot = leg.finish(figure)
+      foot.position.y = hip
+      foot.name = s < 0 ? 'leftLeg' : 'rightLeg'
+    }
     b.box(s * 0.34, 1.08, 0, 0.19, 0.35, 0.289, coat, s * 0.18)
     b.box(s * 0.37, 0.909, 0.023, 0.205, 0.095, 0.3, scarf)
     b.box(s * 0.36, 0.78, 0.055, 0.174, 0.19, 0.236, skin)
@@ -139,6 +146,10 @@ function person(
     h.box(0.062, 0.734, -0.074, 0.44, 0.1, 0.46, copper)
     h.box(0.17, 0.676, 0.29, 0.104, 0.104, 0.036, gilt, 0.785)
     for (const s of [-1, 1]) h.box(0.105 * s, 0.184, 0.285, 0.192, 0.062, 0.048, hair, s * 0.19)
+  }
+  if (name === 'Pilot') {
+    h.box(-0.18, 0.53, 0.29, 0.085, 0.204, 0.055, 0xddd3c4)
+    h.box(0, 0.16, -0.36, 0.276, 0.51, 0.17, hair)
   }
   const head = h.finish(figure)
   head.position.y = 1.312
@@ -268,6 +279,12 @@ function skiff(scene: T.Scene, grain: T.Material, bulbs: T.Material) {
   return { boat, head }
 }
 
+export function futureBoat(scene: T.Scene) {
+  const { boat } = skiff(scene, timber(), new T.MeshBasicMaterial({ color: 0xffefbd }))
+  const pilot = person(boat, 'Pilot', 0.31, 0.22, 0.36, -0.55)
+  return { boat, pilot }
+}
+
 export function village(scene: T.Scene, terrain: (x: number, z: number) => number) {
   const grain = timber()
   const bulbs = new T.MeshBasicMaterial({ color: new T.Color(2.45, 1.85, 1.28) })
@@ -320,17 +337,20 @@ export function village(scene: T.Scene, terrain: (x: number, z: number) => numbe
         houses.some(([a, c]) => Math.abs(x - a) < 3.42 && Math.abs(z - c) < 2.82)
       )
     },
-    update(time: number) {
+    update(time: number, progress = 0, ending = '') {
+      const tow = T.MathUtils.smoothstep(progress, 0, 1)
       boat.position.set(
-        21 + 0.24 * Math.sin(0.54 * time),
+        26 - 14 * tow + 0.16 * Math.sin(0.54 * time),
         4.422 + 0.043 * Math.sin(2.37 * time),
-        -11 + 0.13 * Math.cos(time),
+        -12.2 + 5.1 * tow ** 5 + 0.085 * Math.cos(time),
       )
       boat.rotation.set(
         0.017 * Math.sin(time * 1.83),
-        -0.21 + 0.133 * Math.cos(time * 0.41),
+        -0.21 - 1.18 * tow + 0.065 * Math.cos(time * 0.41),
         0.038 * Math.cos(time * 1.4),
       )
+      head.parent!.visible = !ending
+      head.parent!.rotation.y = -Math.PI / 2 + 1.86 * tow
       head.rotation.y = 0.223 * Math.sin(time * 0.79)
       oru.rotation.y = 0.221 * Math.cos(time * 0.737)
       oru.rotation.x = 0.049 * Math.sin(time * 0.937)

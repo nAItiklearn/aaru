@@ -15,6 +15,8 @@ export class Walker {
   previousX = 0
   previousZ = 40
   previousEye = 0
+  boots = false
+  lean = 0
   run = 0
   private eyeSpeed = 0
   grounded = true
@@ -40,7 +42,7 @@ export class Walker {
     this.previousEye = this.eye = this.y + 1.62
     this.previousX = x
     this.previousZ = z
-    this.eyeSpeed = this.run = this.grace = 0
+    this.lean = this.eyeSpeed = this.run = this.grace = 0
     this.vx = this.vz = this.vy = this.buffer = 0
     this.grounded = true
     this.yaw = 0
@@ -59,13 +61,14 @@ export class Walker {
     const f = k('KeyW') - k('KeyS'),
       s = k('KeyD') - k('KeyA')
     const speed =
-      (this.y < 4 ? 3 : k('ShiftLeft') || k('ShiftRight') ? 8.6 : 5.4) / Math.max(1, Math.hypot(f, s))
-    const damping = 1 - Math.exp(-dt * (this.grounded ? (f || s ? 28 : 34) : 10))
+      (this.y < 4 ? 3 : k('ShiftLeft') || k('ShiftRight') ? (this.boots ? 10.5 : 8.6) : 5.4) /
+      Math.max(1, Math.hypot(f, s))
+    const damping = 1 - Math.exp(-dt * (this.grounded ? (f || s ? 28 : 38) : 13))
     const c = Math.cos(this.yaw),
       a = Math.sin(this.yaw)
     this.vx += ((s * c - f * a) * speed - this.vx) * damping
     this.vz += ((-f * c - s * a) * speed - this.vz) * damping
-    this.grace = this.grounded ? 0.105 : this.grace - dt
+    this.grace = this.grounded ? 0.125 : this.grace - dt
     if (this.buffer > 0 && this.grace > 0) {
       this.vy = 8.6
       this.grounded = false
@@ -96,6 +99,7 @@ export class Walker {
     const decay = Math.exp(-rate * dt)
     this.eyeSpeed = (this.eyeSpeed - rate * impulse * dt) * decay
     this.eye = Math.max(this.y + 0.52, this.y + 1.62 + (offset + impulse * dt) * decay)
+    this.lean += (-(this.vx * c - this.vz * a) * 0.0028 - this.lean) * (1 - Math.exp(-dt * 10))
     const sprint = Math.max(0, Math.min(1, (Math.hypot(this.vx, this.vz) - 5.5) / 3.1))
     this.run += (sprint - this.run) * (1 - Math.exp(-dt * 7))
   }

@@ -90,4 +90,4 @@ Marks are local game currency. No payment, random draws or required purchases. A
 
 ## Production boundaries
 
-Each act has its own approval point. The script describes the complete story, including future scenes. PLAN.md records which scenes are playable. Old Bellwater saves stay intact in their original slot. This campaign starts fresh so the rescue and the decision cannot be skipped.
+The browser version condenses all five acts into one playable journey. It opens on the boat, uses a timed plank crossing with a single broken span, and tells several story beats through dialogue instead of fully staged scenes. See PLAN.md for remaining work. Old Bellwater saves stay intact in their original slot. This campaign starts fresh so the rescue and the decision cannot be skipped.

@@ -25,7 +25,7 @@
           <p id="keys">
             WASD to move &nbsp; · &nbsp; Shift to run &nbsp; · &nbsp; Space to jump<br />Mouse or arrows
             to look &nbsp; · &nbsp; E to interact<br />R for checkpoint &nbsp; · &nbsp; Esc or P to
-            pause
+            pause<br />M map · J journal · B shop · Q graphics · F freeze
           </p>
           <button id="back">Back</button>
         </div>
@@ -37,6 +37,18 @@
         <div id="goal"></div>
       </div>
       <button id="pause" aria-label="Pause">Ⅱ</button>
+      <div id="pointer" class="activeUI"><span id="arrow"></span><span id="range"></span></div>
+      <div id="warning" role="status" class="activeUI"></div>
+      <div id="meter" class="activeUI"></div>
+      <div id="balance" class="activeUI"></div>
+      <div id="tools" class="activeUI">
+        <button id="mapButton">M · Map</button><button id="bookButton">J · Journal</button
+        ><button id="shopButton">B · Shop</button>
+      </div>
+      <div id="overlay" hidden>
+        <button id="closePanel">Close ×</button>
+        <section id="panel" role="dialog" aria-label="River guide"></section>
+      </div>
       <div id="dot"></div>
       <div id="hint" role="status"></div>
     </main>
