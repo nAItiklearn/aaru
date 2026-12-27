@@ -1,4 +1,7 @@
-﻿import * as T from 'three'
+﻿import { carve } from './title'
+import { village } from './village'
+import { finish } from './finish'
+import * as T from 'three'
 import { fork } from './fork'
 import { landmarks } from './landmarks'
 import { chunks } from './chunks'
@@ -20,12 +23,21 @@ const scene = new T.Scene(),
 const renderer = new T.WebGLRenderer({ antialias: true })
 const canvas = renderer.domElement
 document.body.append(canvas)
+carve($('logo') as HTMLCanvasElement)
+const renderWorld = finish(renderer)
+function settings(show: boolean) {
+  $('settings').hidden = !show
+  $('ui').classList.toggle('settings', show)
+}
+$('settingsButton').onclick = () => settings(true)
+$('back').onclick = () => settings(false)
 const sound = sounds()
 const drawFork = fork(renderer),
   atmosphere = sky(scene, renderer),
   trees = flora(scene, terrain, biome, clear)
 const lakes = water(scene, renderer, camera, terrain, falls),
   sites = landmarks(scene),
+  settlement = village(scene, terrain),
   chimes = bells(scene)
 const echo = new Echo()
 const saveKey = 'aaru.bellwater.1'
@@ -48,7 +60,9 @@ let time = 0,
   until = 0,
   region = 0
 const p = new Walker((x, z) =>
-  trees.blocked(x, z) || sites.blocked(x, z) ? Infinity : walkHeight(x, z, explore || rise >= 2.3),
+  trees.blocked(x, z) || sites.blocked(x, z) || settlement.blocked(x, z)
+    ? Infinity
+    : walkHeight(x, z, explore || rise >= 2.3),
 )
 function resize() {
   redraw = true
@@ -141,7 +155,8 @@ function play() {
   if (!ready) return
   started = true
   paused = false
-  $('ui').classList.remove('menu')
+  settings(false)
+  $('ui').classList.remove('menu', 'title')
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   sound.awake()
   capture()
@@ -234,6 +249,7 @@ window.onmousemove = (e) => {
 window.onkeydown = (e) => {
   if (!ready || e.repeat) return
   if (paused) {
+    if (e.code === 'Escape') settings(false)
     if (e.code === 'KeyP') play()
     return
   }
@@ -310,6 +326,7 @@ function story(dt: number) {
   const fall = falls[biome(p.z) * 2]
   sound.update(p.distance, p.y < 4.4, Math.hypot(p.x - fall.x, p.z - fall.z))
 }
+let panorama = 0
 let last = performance.now(),
   acc = 0,
   frames = 0
@@ -326,7 +343,7 @@ const stats = {
 function frame(now: number) {
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
   last = now
-  if (paused && !redraw) {
+  if (started && paused && !redraw) {
     requestAnimationFrame(frame)
     return
   }
@@ -340,21 +357,44 @@ function frame(now: number) {
     }
     story(dt)
   }
-  camera.position.set(p.x, Math.max(4.58, p.eye), p.z)
-  camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
+  const title = !started
+  if (title) {
+    panorama += dt
+    camera.position.set(
+      11 + Math.sin(panorama * 0.13) * 1.1,
+      12.8 + Math.cos(panorama * 0.16) * 0.4,
+      8.5,
+    )
+    camera.rotation.set(-0.145, 0.08 + Math.sin(panorama * 0.09) * 0.048, 0, 'YXZ')
+  } else {
+    const a = acc * 120
+    camera.position.set(
+      T.MathUtils.lerp(p.previousX, p.x, a),
+      Math.max(4.58, T.MathUtils.lerp(p.previousEye, p.eye, a)),
+      T.MathUtils.lerp(p.previousZ, p.z, a),
+    )
+    camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
+  }
+  const fov = title ? 72 : 72 + p.run * 5
+  if (Math.abs(camera.fov - fov) > 0.01) {
+    camera.fov = fov
+    camera.updateProjectionMatrix()
+  }
   // Fog obscures distant tiles. Keep them out of both scene and mirror draw lists.
   for (const child of scene.children) {
     if (child.userData.chunk)
       child.visible = Math.abs(child.userData.centerZ - p.z) < (quality === 0 ? 176 : 260)
   }
-  const day = atmosphere(time, camera, quality)
-  sites.update(time, explore ? 4 : rise)
+  const day = atmosphere(title ? 160 : time, camera, quality)
+  const elapsed = title ? panorama : time
+  settlement.update(elapsed)
+  sites.update(elapsed, explore ? 4 : rise)
   chimes.update(time, explore ? 5 : rise)
-  trees.update(time, p.z, quality, p.x)
-  lakes(time, quality, day)
-  renderer.render(scene, camera)
-  stats.calls = renderer.info.render.calls
-  stats.triangles = renderer.info.render.triangles
+  trees.update(elapsed, camera.position.z, quality, camera.position.x)
+  lakes(elapsed, quality, day)
+  const info = renderWorld(scene, camera, quality, title) ?? renderer.info.render
+  stats.calls = info.calls
+  stats.triangles = info.triangles
   stats.frames = ++frames
   stats.geometries = renderer.info.memory.geometries
   stats.textures = renderer.info.memory.textures
@@ -376,7 +416,7 @@ chunks(scene)
             if (!['overlook', 'night', 'bells'].includes(state)) throw Error('Unknown state')
             paused = false
             started = true
-            $('ui').classList.remove('menu')
+            $('ui').classList.remove('menu', 'title')
             time = state === 'night' ? 275 : 0
             if (state === 'bells') {
               p.reset(0, -4)

@@ -1,6 +1,7 @@
-Platform/
+﻿Platform/
 platformer/
 *.png
+/*.jpg
 node_modules/
 dist/
 .env*

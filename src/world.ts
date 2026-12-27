@@ -39,6 +39,9 @@ export const trail = (z: number) => Math.sin(z * 0.109) * Math.min(7, Math.abs(z
 export function clear(x: number, z: number) {
   const local = z + 128 * biome(z)
   return (
+    (z < 6 && z > -15 && x > -22 && x < 34) ||
+    (z > -50 && z < -26 && x < -12 && x > -40) ||
+    (z > -142 && z < -130 && Math.abs(x) < 9) ||
     Math.abs(x - trail(z)) < 1.6 ||
     Math.abs(x) < 1.1 ||
     (Math.abs(x) < 10 && local < 0 && local > -18) ||
@@ -83,6 +86,15 @@ function sculpt(x: number, z: number) {
   }
   for (const f of falls.slice(b * 2, b * 2 + 2)) {
     if (Math.abs(x - f.x) <= f.width / 2 + 0.5 && z >= f.z - 3 && z < f.z) h = f.y
+  }
+  if (b === 0) {
+    // Dock, swimming channel and dry approaches. Never leave a submerged trunk.
+    if (x < 0 && x >= -15 && z >= -10 && z <= 0) h = 7
+    if (x > 0 && x <= 9 && z >= -9 && z <= 1) h = 7
+    if (x > 9 && x < 32 && z >= -15 && z < 4) h = 2 + Math.floor(r * 2)
+    if (x > 9 && x < 13 && z >= -9 && z < 2) h = 6 - Math.floor(x - 9)
+    if (x > 9 && x < 32 && z >= 4 && z < 8) h = Math.min(h, 4 + Math.floor(z - 4))
+    if (x > 2 && x < 7 && z >= -3 && z < 2) h = 7
   }
   return Math.max(1, Math.min(105, Math.round(h)))
 }

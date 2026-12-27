@@ -50,6 +50,7 @@ export function bells(scene: T.Scene) {
     const x = (j % 2 ? 1 : -1) * (2.7 + Math.abs(Math.sin(6 * j)) * 6),
       z = -15 + ((j * 7.43) % 14)
     const y = terrain(x, z)
+    if (y < 5 || x < -5) continue
     garden.box(x, y + 0.26, z, 0.075, 0.54, 0.075, 0x68912d)
     garden.box(x, y + 0.53, z, 0.22, 0.24, 0.22, j % 3 ? 0xffca66 : 0xff897e)
   }

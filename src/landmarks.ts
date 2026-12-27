@@ -8,6 +8,32 @@ const brass = 0xf3b654,
   wood = 0x5e372e
 const cube = new T.BoxGeometry()
 const material = new T.MeshLambertMaterial()
+// Surface flecks and thin bevels catch the sun on wood, metal and dressed stone.
+material.onBeforeCompile = (shader) => {
+  shader.vertexShader =
+    'varying vec3 blockLocal; varying vec3 blockPos;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+ blockLocal=position;
+ blockPos=(instanceMatrix*vec4(position,1.)).xyz;`,
+    )
+  shader.fragmentShader =
+    'varying vec3 blockLocal; varying vec3 blockPos;\n' +
+    shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `
+ #include <color_fragment>
+ vec3 q=floor(blockPos*vec3(15.,22.,16.));
+ vec3 p=fract(q*.1031);
+ p+=dot(p,p.yzx+33.33);
+ float speck=fract((p.x+p.y)*p.z);
+ vec3 e=abs(blockLocal);
+ float edge=max(min(e.x,e.y),min(max(e.x,e.y),e.z));
+ diffuseColor.rgb*=.86+.21*speck+.15*sin(q.y*.32+speck)+.19*smoothstep(.465,.49,edge);
+ `,
+    )
+}
 export function kit() {
   const parts: { matrix: T.Matrix4; color: T.Color }[] = []
   const temp = new T.Object3D()
@@ -28,7 +54,7 @@ export function kit() {
     temp.updateMatrix()
     parts.push({ matrix: temp.matrix.clone(), color: new T.Color(color) })
   }
-  function finish(parent: T.Object3D) {
+  function finish(parent: T.Object3D): T.InstancedMesh {
     const mesh = new T.InstancedMesh(cube, material, parts.length)
     parts.forEach((part, i) => {
       mesh.setMatrixAt(i, part.matrix)

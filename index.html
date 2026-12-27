@@ -3,37 +3,40 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Aaru • Five Waters</title>
+    <title>Aaru • The Sixth Crossing</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body style="margin: 0; background: #183b40; overflow: hidden">
-    <main id="ui" class="menu">
+  <body>
+    <main id="ui" class="menu title">
       <section id="menu">
-        <small id="chapter">◆ &nbsp; Five waters</small>
-        <h1>Aaru</h1>
-        <p id="story">
-          The river once ran uphill at dawn. Wake the bells of Bellwater Hollow to bring back the
-          current.
-        </p>
-        <button id="play" disabled>Shaping the valley…</button>
-        <button id="switch" disabled>Explore all five regions &nbsp; →</button>
-        <div id="settings">
-          <button id="graphics">Medium</button><button id="sound">Sound on</button>
+        <h1 aria-label="Aaru"><canvas id="logo" aria-hidden="true"></canvas></h1>
+        <div id="subtitle">The Sixth Crossing</div>
+        <small id="chapter"></small>
+        <p id="story"></p>
+        <nav>
+          <button id="play" disabled>Preparing the river…</button>
+          <button id="switch" disabled>Explore the world</button>
+          <button id="settingsButton">Settings</button>
+          <button id="restart" hidden>Restart adventure</button>
+        </nav>
+        <div id="settings" hidden>
+          <button id="graphics">Graphics · Medium</button><button id="sound">Sound on</button>
+          <p id="keys">
+            WASD to move &nbsp; · &nbsp; Shift to run &nbsp; · &nbsp; Space to jump<br />Mouse or arrows
+            to look &nbsp; · &nbsp; E to interact<br />R for checkpoint &nbsp; · &nbsp; Esc or P to
+            pause
+          </p>
+          <button id="back">Back</button>
         </div>
-        <button id="restart" hidden style="display: none">Restart adventure</button>
         <div id="status" role="status"></div>
-        <p id="keys">
-          WASD move &nbsp; · &nbsp; Shift run &nbsp; · &nbsp; Space jump<br />Mouse or arrows look
-          &nbsp; · &nbsp; E interact<br />R checkpoint &nbsp; · &nbsp; Esc or P pause
-        </p>
       </section>
       <div id="hud">
         <small id="mode"></small>
         <h2 id="place"></h2>
         <div id="goal"></div>
       </div>
-      <button id="pause">Ⅱ &nbsp; Pause</button>
+      <button id="pause" aria-label="Pause">Ⅱ</button>
       <div id="dot"></div>
       <div id="hint" role="status"></div>
     </main>

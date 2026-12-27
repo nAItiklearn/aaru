@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three'
 
+import { sunlight } from './sky'
 type Fall = { x: number; z: number; y: number; width: number }
 const level = 4.4
 const width = 192,
@@ -128,7 +129,8 @@ function lakeBed(terrain: (x: number, z: number) => number, falls: Fall[]) {
 const common = /* glsl */ `
   #include <fog_pars_fragment>
   uniform sampler2D atlas;
-  uniform float clockTime, day;
+  uniform float clockTime, day, gold;
+  uniform vec3 sun;
 `
 
 const finish = /* glsl */ `
@@ -141,6 +143,11 @@ const finish = /* glsl */ `
 const lakeFragment =
   common +
   /* glsl */ `
+  #include <common>
+  #include <packing>
+  #include <shadowmap_pars_fragment>
+  uniform bool receiveShadow;
+  #include <shadowmask_pars_fragment>
   varying vec3 world;
   uniform sampler2D bed, mirrorMap;
   uniform mat4 mirrorVP;
@@ -153,35 +160,40 @@ const lakeFragment =
     float t = clockTime;
     vec4 a = texture2D(atlas,p * vec2(.094,.16) + vec2(.017,-.04)*t);
     vec4 b = texture2D(atlas,p.yx * vec2(.24,.137) + vec2(.025,.019)*t);
-    vec2 ripple = (a.rg + b.gr - 1.) * vec2(.14, .23);
-    ripple += (texture2D(atlas, p*.052 - .011*t).rg - .5)*.18;
+    vec2 ripple = (a.rg + b.gr - 1.) * vec2(.105, .165);
+    ripple += (texture2D(atlas, p*.052 - .011*t).rg - .5)*.115;
+    ripple += (texture2D(atlas,p*vec2(.21,.52) + vec2(.023,.09)*t).rg-.5)*(.05+.21*depth.b);
     vec3 normal = normalize(vec3(ripple.x, 1., ripple.y));
     float facing = clamp(dot(normal,view),0.,1.);
-    float fresnel = .1 + .80 * pow(max(.0001,1.-facing),3.);
-    vec3 reflected = vec3(.32,.68,.95) * (.05+.95*day);
+    float lit = getShadowMask();
+    float fresnel = .15 + .79 * pow(max(.0001,1.-facing),2.48);
+    vec3 reflected = mix(vec3(.27,.55,.9),vec3(.94,.43,.27),gold)*(.044+.956*day);
     if (reflecting) {
       vec4 clip = mirrorVP * vec4(world,1.);
       vec2 screen = clip.xy / max(.001,clip.w)*.5+.5;
-      screen += ripple * vec2(.09,.16) * (1.-.62*smoothstep(5.,45.,range));
-      vec2 fade = smoothstep(vec2(0.),vec2(.045),min(screen,1.-screen));
-      reflected = mix(reflected,texture2D(mirrorMap,screen).rgb,fade.x*fade.y*step(.0,clip.w));
+      screen += ripple * vec2(.135,.235) * (1.-.72*smoothstep(5.,45.,range));
+      reflected = mix(reflected,texture2D(mirrorMap,clamp(screen,.002,.998)).rgb,step(.0,clip.w));
     }
     // Project shifting bright filaments through the surface to the bed.
-    vec2 floorUV = p - view.xz * depth.x * 4.7 + ripple*.45;
-    float web = texture2D(atlas, floorUV*.087 + t*.009).b;
-    web *= texture2D(atlas, floorUV.yx*.069 - vec2(.015,.003)*t).b + .45;
-    float deep = smoothstep(.0, .83, depth.x / (.52+.48*facing));
-    vec3 pool = mix(vec3(.035,.70,.55),vec3(.006,.18,.24),deep);
-    pool += vec3(.44,.8,.64)*web*(1.-deep*.8)*(.4+.6*facing);
-    vec3 color = mix(pool * (.065+.935*day), reflected, fresnel);
+    vec2 floorUV = p - view.xz * depth.x * 4.7 + ripple*.69;
+    float web = texture2D(atlas, floorUV*.091 + t*.009).b;
+    web *= texture2D(atlas, floorUV.yx*.081 - vec2(.015,.003)*t).b + .37;
+    float deep = 1.-exp(-depth.x*2.65/(.45+.55*facing));
+    vec3 pool = mix(vec3(.021,.41,.32),vec3(.002,.036,.088),deep);
+    pool *= mix(vec3(1.),vec3(.62,.49,.82),gold);
+    pool += vec3(.72,.97,.87)*web*(1.-deep*.95)*(.37+.7*facing)*lit;
+    pool *= (.065+.935*day)*(.23+.77*lit);
+    vec3 color = mix(pool, reflected, fresnel);
     vec3 ray = reflect(-view,normal);
-    float spec = pow(max(.0001,dot(ray,normalize(vec3(-.43,.51,-.72)))),300.);
-    float sparkle = smoothstep(.79,.93,a.a+b.a*.3) * smoothstep(.14,.3,length(ripple));
-    color += vec3(1.,.98,.83)*(spec*2.7+sparkle)*day;
-    float fringe = smoothstep(.24,.52,depth.y + .52*(a.a-.45) + .08*b.b);
-    float foam = max(fringe, smoothstep(.16,.96, depth.z*(.7+b.a)+.09*a.b));
-    color = mix(color,vec3(.85,1.,1.)*(.12+.88*day),foam);
-    gl_FragColor = vec4(color, min(.98,.37+.33*deep+.44*fresnel+.55*foam+spec+sparkle));
+    float facingSun = clamp(dot(ray,sun),0.,1.);
+    float spec = (pow(facingSun,480.)*3.1+pow(facingSun,53.)*.27)*lit*day;
+    float sparkle = smoothstep(.73,.96,a.a+b.a*.3)*smoothstep(.12,.24,length(ripple))*lit*day;
+    color += mix(vec3(1.,.98,.83),vec3(1.,.53,.14),gold)*(spec+sparkle);
+    float fringe = smoothstep(.41,.57,depth.y+.61*(a.a-.49)+.09*b.b);
+    float foam = max(fringe*.46, smoothstep(.16,.96,depth.z*(.32+b.a+a.a*.4)+.09*a.b));
+    vec3 crest = mix(vec3(.72,.9,.99),vec3(1.,.6,.41),gold)*(.105+.895*day);
+    color = mix(color,crest*(.37+.63*lit),foam);
+    gl_FragColor = vec4(color,min(.995,.21+.53*deep+.54*fresnel+.58*foam+spec+sparkle));
 ` +
   finish
 
@@ -199,10 +211,12 @@ const flowing =
     float thread = texture2D(atlas,vec2(.37*x,.23*travel-.51*t)).a;
     float lace = texture2D(atlas,vec2(.66*x,.46*travel-.98*t)).a;
     float rim = 1.-smoothstep(.0,.08,min(st.y,1.-st.y));
-    float white = smoothstep(.43,.86,thread*.53+lace*.46+stream*.45+rim*.33);
-    float edge = smoothstep(.0,.12,min(st.x,1.-st.x) + .12*(stream-.45));
-    vec3 water = mix(vec3(.035,.45,.58),vec3(.90,1.,1.),white);
-    gl_FragColor = vec4(water*(.12+.88*day),edge*(.6+.4*white));
+    float spray = texture2D(atlas,vec2(.27*x,.83*travel-1.81*t)).b;
+    float white = smoothstep(.41,.86,thread*.47+lace*.37+stream*.44+rim*.33+spray*.1);
+    float edge = smoothstep(.0,.12,min(st.x,1.-st.x) + .19*(stream-.45)+.05*(lace-.5));
+    vec3 water = mix(vec3(.035,.23,.31),vec3(.71,.88,.93),white);
+    water *= mix(vec3(1.),vec3(1.,.64,.57),gold)*(.08+.92*day);
+    gl_FragColor = vec4(water,edge*(.39+.59*white));
 ` +
   finish
 
@@ -225,8 +239,8 @@ function addFall(fall: Fall, shared: Record<string, THREE.IUniform>, scene: THRE
           st = uv;
           vec3 p = position;
           float drop = 1.-uv.y;
-          p.x *= 1.+.10*drop;
-          p.z += .045 + sqrt(drop)*(.88+.12*sin(p.x*7.)+.05*sin(9.*drop-4.*clockTime));
+          p.x *= 1.+.19*drop;
+          p.z += .045 + sqrt(drop)*(1.08+.23*sin(p.x*7.)+.08*sin(9.*drop-4.*clockTime));
           vec4 mvPosition = modelViewMatrix * vec4(p,1.);
           gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
@@ -239,9 +253,13 @@ function addFall(fall: Fall, shared: Record<string, THREE.IUniform>, scene: THRE
   curtain.renderOrder = 1
   scene.add(curtain)
 
-  const count = Math.ceil(24 * fall.width)
+  const count = Math.ceil(54 * fall.width)
   const seeds = new Float32Array(count * 3)
-  for (let i = 0; i < seeds.length; i++) seeds[i] = (i * 0.75487767) % 1
+  for (let i = 0; i < count; i++) {
+    seeds[i * 3] = (i * 0.75487767) % 1
+    seeds[i * 3 + 1] = (i * 0.56984029) % 1
+    seeds[i * 3 + 2] = (i * 0.41421356) % 1
+  }
   const drops = new THREE.BufferGeometry()
   drops.setAttribute('position', new THREE.BufferAttribute(seeds, 3))
   drops.boundingSphere = new THREE.Sphere(new THREE.Vector3(), fall.width / 2 + 4)
@@ -261,9 +279,9 @@ function addFall(fall: Fall, shared: Record<string, THREE.IUniform>, scene: THRE
         float age = fract(clockTime*(.72+position.z*.57)+position.y);
         float mist = step(.72,fract(k*.3183));
         vec3 p = vec3((position.x-.5)*span + age*cos(k)*1.4,
-                      age*(1.-age)*(1.+position.z*4.) + mist*age,
-                      age*(.3+1.7*fract(k*.437)));
-        alpha = (1.-.68*mist)*(1.-age*age);
+                      age*(1.-age)*(1.+position.z*4.) + mist*age*1.8,
+                      age*(.3+2.6*fract(k*.437)));
+        alpha = (1.-.79*mist)*(1.-age*age);
         vec4 mvPosition = modelViewMatrix * vec4(p,1.);
         gl_Position = projectionMatrix * mvPosition;
         gl_PointSize = clamp(resolutionY*(.024+mist*.44)/max(.1,-mvPosition.z),1.,160.);
@@ -276,7 +294,7 @@ function addFall(fall: Fall, shared: Record<string, THREE.IUniform>, scene: THRE
       varying float alpha;
       void main(){
         float fade = 1.-smoothstep(.0,.5,length(gl_PointCoord-.5));
-        gl_FragColor = vec4(vec3(.76,.96,1.)*(.12+.88*day),alpha*fade);
+        gl_FragColor = vec4(mix(vec3(.76,.96,1.),vec3(1.,.64,.49),gold)*(.12+.88*day),alpha*fade);
     ` +
         finish,
     }),
@@ -300,6 +318,7 @@ export function water(
   const resolutionY = { value: 1 }
   const shared = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    ...sunlight(scene),
     atlas,
     clockTime,
     day,
@@ -315,6 +334,7 @@ export function water(
     new THREE.ShaderMaterial({
       uniforms: {
         ...shared,
+        ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
         bed: { value: bed },
         mirrorMap: { value: target.texture },
         mirrorVP: { value: mirrorVP },
@@ -323,11 +343,17 @@ export function water(
       transparent: true,
       depthWrite: false,
       fog: true,
+      lights: true,
       vertexShader: /* glsl */ `
+      #include <common>
+      #include <shadowmap_pars_vertex>
       #include <fog_pars_vertex>
       varying vec3 world;
       void main(){
         world = position;
+        vec4 worldPosition = vec4(position,1.);
+        vec3 transformedNormal = mat3(viewMatrix)*vec3(0.,1.,0.);
+        #include <shadowmap_vertex>
         vec4 mvPosition = modelViewMatrix * vec4(position,1.);
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
@@ -336,6 +362,7 @@ export function water(
       fragmentShader: lakeFragment,
     }),
   )
+  lake.receiveShadow = true
   scene.add(lake)
 
   const plane = new THREE.Plane(),

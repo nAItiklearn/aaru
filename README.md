@@ -6,6 +6,8 @@ Aaru is an original voxel adventure built with Three.js, TypeScript and Vite. In
 
 **Explore all five regions** opens the trail from the start and leaves adventure progress alone. Follow it north through the saffron mill, the observatory and the ice aqueduct to the solar ring. Bellwater is the playable story chapter. The other four landscapes are open for exploration while their adventures await playtesting and approval.
 
+The [five-act screenplay](SCRIPT.md) and [mission sheets](MISSIONS.md) describe future campaign content. The current build adds animated village scenery, a sunset menu, layered forest canopies, water reflections, contact shading, smoother step and landing motion, and a wider view while sprinting. The village characters are scenery for this release.
+
 ## Desktop controls
 
 | Input | Action |
