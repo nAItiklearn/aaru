@@ -29,14 +29,14 @@ export const walkHeight=(x:number,z:number,open:boolean)=>{
 export const trail=(z:number)=>Math.sin(z*.109)*Math.min(7,Math.abs(z)*.06)
 export function clear(x:number,z:number){
   const local=z+128*biome(z)
-  return Math.abs(x-trail(z))<2.3||Math.abs(x)<1.5||
+  return Math.abs(x-trail(z))<1.6||Math.abs(x)<1.1||
     (Math.abs(x)<10&&local<0&&local> -18)||Math.abs(x)<6&&Math.abs(local+43)<5||
     falls.some(f=>Math.abs(f.x-x)<f.width*.5+1&&Math.abs(f.z-z)<5)
 }
 function sculpt(x:number,z:number){
   const b=biome(z),d=z+128*b,a=Math.abs(x),n=noise(x,z,19),r=noise(x,z,6)
   const along=d>0?d/64:d< -40?(-40-d)/24:0
-  const pass=7+18*clamp(along)
+  const pass=7+18*clamp(along)+(d>0?Math.sin(d*Math.PI/64)*[7,4,9,5,8][b]:0)
   const ridge=Math.max(0,a-15+12*Math.sin(z*.057+x*.08))
   let h=pass+(n-.56)*13+(r-.5)*4+ridge*(.28+.65*noise(x,z,36))
   if(b===1)h+=Math.floor(n*4)*5-5
@@ -53,6 +53,7 @@ function sculpt(x:number,z:number){
   const plaza=d>=-16&&d<0
   const road=Math.min(a-2.2,Math.abs(x-trail(z))-2.5)
   h=lerp(h,pass,smooth(clamp(1-(plaza?a-9:road)/9)))
+  if(b===0&&x>6&&z>0&&z<29)h=lerp(h,Math.max(2,h-7),smooth(clamp((x-6)/11))*Math.sin(z*Math.PI/29))
   if(b===0&&z< -16&&z>=-40)h=lerp(h,2,smooth(clamp((14-a)/8)))
   for(const f of falls.slice(b*2,b*2+2)){
     if(Math.abs(x-f.x)<=f.width/2+.5&&z>=f.z-3&&z<f.z)h=f.y
@@ -63,7 +64,7 @@ for(let z=-576;z<64;z++)for(let x=-96;x<96;x++)heights[index(x,z)]=sculpt(x+.5,z
 export function surface(x:number,z:number){
   const b=biome(z),h=terrain(x,z)
   if(h<=5)return 5
-  if(Math.abs(x+.5-trail(z))<1.35+noise(x,z,3)*.8)return 6
+  if(Math.abs(x+.5-trail(z))<.96+noise(x,z,3)*.64)return 6
   if(h>44+noise(x,z,12)*12)return 3
   if(h>25&&noise(x,z,11)<.42)return 7+b
   return b

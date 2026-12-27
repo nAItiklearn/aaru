@@ -3,7 +3,26 @@ import {size, type meshChunk} from './mesher'
 import {noise} from './world'
 const palette=[0x89b643,0xe3aa4c,0x58a397,0xe7f7ff,0x92bd5c,0xe4cd99,0xd4ab73,0x827862,0xb66844,0x535775,0x8594aa,0x956e69].map(c=>new T.Color(c))
 export function chunks(scene:T.Scene){
+ const texels=new Uint8Array(128*128)
+ for(let i=0;i<texels.length;i++){
+   const x=i%128,z=i>>7
+   texels[i]=Math.min(255,140+noise(x,z,1)*65+noise(x,z,4)*51+noise(x,z,15)*36)
+ }
+ const map=new T.DataTexture(texels,128,128,T.RedFormat)
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.NearestFilter
+ map.minFilter=T.LinearMipMapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true
  const mat=new T.MeshLambertMaterial({vertexColors:true})
+ mat.onBeforeCompile=shader=>{
+   shader.uniforms.grain={value:map}
+   shader.vertexShader='varying vec3 stone;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstone=position;')
+   shader.fragmentShader='uniform sampler2D grain; varying vec3 stone;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+     #include <color_fragment>
+     vec2 cell=vec2(stone.x+stone.z*.81,stone.y+stone.z*.73-stone.x*.34);
+     float g=texture2D(grain,cell*.15).r;
+     diffuseColor.rgb*=.27+g*g*1.06;
+     if(stone.y<4.4)diffuseColor.rgb*=vec3(.44,1.,1.12);
+   `)
+ }
  const pending:number[][]=[]
  for(let z=-576;z<64;z+=size)for(let x=-96;x<96;x+=size)pending.push([x,z])
  pending.sort(([a,b],[x,z])=>Math.hypot(a+16,b-24)-Math.hypot(x+16,z-24))
