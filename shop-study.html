@@ -1,0 +1,392 @@
+﻿<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Oru’s counter · Aaru design study</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: radial-gradient(ellipse at top, #234b4e, #09191e 75%);
+      min-height: 100vh;
+      color: #ffefce;
+      margin: 0;
+      display: grid;
+      align-content: center;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      width: min(1050px, 94vw);
+      background: #112a2c;
+      border: 1px solid #957042;
+      outline: 1px solid #876841;
+      outline-offset: 6px;
+      margin: 35px auto;
+      box-shadow: 0 30px 70px #0008;
+    }
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px 4%;
+      flex-wrap: wrap;
+    }
+    header {
+      border-top: 10px solid transparent;
+      border-image: repeating-linear-gradient(90deg, #b64b2d 0 44px, #efb76d 44px 88px) 10;
+    }
+    small {
+      letter-spacing: 2.5px;
+      font-size: 11px;
+      color: #e8bb71;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    h1,
+    h2 {
+      font: normal clamp(29px, 4vw, 44px) Georgia;
+      margin: 4px 0;
+    }
+    h2 {
+      font-size: 32px;
+    }
+    strong {
+      color: #ffd479;
+      font: 22px Georgia;
+    }
+    article {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr;
+      gap: 24px;
+      margin: 0 4%;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      background: #513126;
+      border: 5px solid #754733;
+      padding: 6px;
+      box-shadow: inset 0 0 0 2px #301c19;
+    }
+    button {
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+      font-weight: 600;
+      border: 1px solid #699889;
+      background: #22504a;
+      padding: 10px;
+    }
+    button:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+    button:focus-visible,
+    button:hover:enabled {
+      outline: 2px solid #ffdf8e;
+      outline-offset: 2px;
+    }
+    nav button {
+      display: grid;
+      justify-items: center;
+      background: radial-gradient(#2f5850, #112529);
+      border: 2px solid #291d19;
+      font-size: 14px;
+      box-shadow: inset 0 2px 12px #0007;
+      padding: 8px 2px;
+      align-content: center;
+    }
+    nav button[aria-pressed='true'] {
+      border-color: #eac36b;
+      background: radial-gradient(#507363, #173939);
+    }
+    svg {
+      width: 100%;
+      max-width: 156px;
+      filter: drop-shadow(2px 6px 2px #0005);
+      overflow: visible;
+    }
+    nav span {
+      color: #f3c471;
+      font-size: 13px;
+    }
+    section {
+      align-self: center;
+      padding: 6px 0;
+    }
+    section svg {
+      display: block;
+      margin: auto;
+      max-width: 140px;
+    }
+    section p {
+      color: #d6e6df;
+      margin: 10px 0;
+    }
+    blockquote {
+      margin: 14px 0;
+      color: #efc688;
+      font: italic 17px/1.4 Georgia;
+    }
+    #buy {
+      width: 100%;
+      color: #172427;
+      background: #f2c376;
+      border-color: #ffe7a6;
+    }
+    footer {
+      font-size: 13px;
+      color: #bdd3c9;
+    }
+    footer button {
+      padding: 6px 15px;
+      font-size: 13px;
+    }
+    @media (max-width: 740px) {
+      article {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      section svg {
+        display: none;
+      }
+      nav button {
+        font-size: 12px;
+      }
+      nav svg {
+        max-width: 92px;
+      }
+      header,
+      footer {
+        padding: 12px 4%;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>Bellwater · Night trade</small>
+        <h1>Oru’s counter</h1>
+      </div>
+      <strong id="money"></strong>
+    </header>
+    <article>
+      <nav aria-label="Gear"></nav>
+      <section>
+        <div id="hero"></div>
+        <small id="type"></small>
+        <h2></h2>
+        <p></p>
+        <blockquote></blockquote>
+        <button id="buy"></button>
+      </section>
+    </article>
+    <footer>
+      <span role="status">Design preview · Purchases stay on this page.</span
+      ><button id="reset">Reset preview</button>
+    </footer>
+  </main>
+  <script>
+    const brass = '#e89c40',
+      glint = '#ffdf85',
+      ink = '#271b24',
+      sea = '#349e91',
+      shine = '#90ebc7',
+      rust = '#a54e29'
+    const path = (d, c, w = 3) =>
+      '<path d="' +
+      d +
+      '" fill="' +
+      c +
+      '" stroke="' +
+      ink +
+      '" stroke-width="' +
+      w +
+      '" stroke-linejoin="round"/>'
+    const rim = (x, y, r, c, w = 3) =>
+      '<circle cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="' +
+      r +
+      '" fill="' +
+      c +
+      '" stroke="' +
+      ink +
+      '" stroke-width="' +
+      w +
+      '"/>'
+    const group = (t, d) => '<g transform="' + t + '">' + d + '</g>'
+    const boot =
+      path('M13 18H49V53L70 63V78H10V62H14Z', brass) +
+      path('M10 67H70V79H60V76H50V79H40V76H30V79H10Z', rust) +
+      path('M9 13H51V29H9Z', sea) +
+      path('M12 17H47V20H12ZM20 33H30V59H20Z', glint, 0) +
+      path('M11 48H51V56H11Z', rust) +
+      path('M32 46H44V58H32Z', glint) +
+      path('M36 32L46 37L36 42L46 46', 'none', 2)
+    const boots = group('translate(0 -1) scale(.84)', boot) + group('translate(22 17) scale(.86)', boot)
+    const lamp =
+      path('M31 32V16L42 6H58L69 16V32H63V19L56 12H44L37 19V32Z', brass) +
+      path('M27 35H73V77H27Z', '#ffd782') +
+      path('M47 78Q26 69 52 39Q50 51 59 58Q70 73 47 78', '#ef7324', 0) +
+      path('M44 74L49 57L57 74', '#ffffcb', 0) +
+      path('M23 34H31V77H23ZM69 34H77V77H69Z', rust) +
+      path('M15 36L35 21H65L85 36ZM18 86L25 76H75L82 86V91H18Z', brass) +
+      path('M30 32H65M27 82H67', 'none', 2) +
+      path('M39 17H61V24H39Z', rust)
+    const glass = group(
+      'rotate(-34 50 50)',
+      path('M6 41H67V59H6Z', brass) +
+        path('M21 37H71V63H21Z', rust) +
+        path('M42 33H83V67H42Z', brass) +
+        path('M47 38H80V44H47Z', glint, 0) +
+        path('M4 38H12V62H4ZM75 29H88V71H75Z', glint) +
+        path('M85 30Q103 50 85 70Q70 50 85 30', '#277d9d') +
+        path('M85 36L89 46L82 51Z', '#98ebf8', 0),
+    )
+    const lens =
+      path('M43 17V5H57V17Z', brass) +
+      rim(50, 53, 37, rust) +
+      rim(50, 51, 35, brass) +
+      rim(50, 51, 28, '#cb4934') +
+      rim(50, 51, 21, '#f78230', 0) +
+      rim(50, 53, 11, '#fff2a6', 0) +
+      path('M24 58H76L70 68L58 77H42L30 68Z', '#c34f2b', 0) +
+      path('M34 61H61V64H34ZM45 68H64V70H45ZM29 45L38 33L48 31L36 45Z', glint, 0) +
+      [0, 90, 180, 270].map((a) => group('rotate(' + a + ' 50 51)', rim(50, 19, 3, shine, 1))).join('')
+    const map =
+      path('M9 23L36 14L63 23L91 13V77L63 87L36 78L9 87Z', '#f4cd85') +
+      path('M36 15L63 24V86L36 77Z', '#dca361', 1) +
+      path(
+        'M10 56L30 42L43 46L47 58L57 61L73 42L90 41V49L76 50L63 69L41 64L37 53L30 50L10 66Z',
+        sea,
+        0,
+      ) +
+      path('M16 40L24 26L32 40ZM42 39L50 24L59 39Z', rust, 1) +
+      rim(73, 33, 13, brass) +
+      path('M73 17L78 32L73 48L68 32Z', ink, 1) +
+      path('M73 19L77 32H69Z', glint, 0) +
+      rim(25, 69, 5, '#cd4a33', 2)
+    const coin =
+      rim(0, 0, 20, rust) +
+      rim(0, -4, 20, brass) +
+      rim(0, -4, 15, glint, 1) +
+      path('M-5 -9H5V1H-5Z', rust, 2)
+    const coins =
+      group('translate(35 66)', coin) +
+      group('translate(35 57)', coin) +
+      group('translate(35 48)', coin) +
+      group('translate(65 69)', coin) +
+      group('translate(63 37) rotate(25)', coin)
+    const items = [
+      [
+        'Reed boots',
+        8,
+        boots,
+        'Travel',
+        'Sprint 22% faster. Try a loan pair on the flood wheel before you buy.',
+        '“Leave them by the stove. Not on it. Learned that one.”',
+      ],
+      [
+        'Long wick',
+        12,
+        lamp,
+        'Rescue',
+        'Four more seconds on the flood wheel, including replays.',
+        '“I keep one lit for the last person down the steps.”',
+      ],
+      [
+        'Survey glass',
+        16,
+        glass,
+        'Field gear',
+        'Hold Z to inspect distant marks. The survey room has a free mounted glass.',
+        '“Look down first. Everyone misses the feet.”',
+      ],
+      [
+        'Sunset lens',
+        20,
+        lens,
+        'Light',
+        'Press T for warm evening light. The survey clock stays put.',
+        '“Makes yesterday’s bread look fresh.”',
+      ],
+      [
+        'Pilot’s chart',
+        32,
+        map,
+        'Navigation',
+        'Sail between landings you have already reached. Your ordinary map stays free.',
+        '“See that smudge? That’s where I used to live.”',
+      ],
+      [
+        'Bent marks',
+        0,
+        coins,
+        'Your purse',
+        'Earn marks on the river. Spend them on gear or save them for later.',
+        '“Funny thing. They still weigh the same.”',
+      ],
+    ]
+    let balance = 32,
+      owned = new Set(),
+      selected = 0
+    const $ = (s) => document.querySelector(s)
+    const icon = (d) => '<svg viewBox="0 0 100 100" aria-hidden="true">' + d + '</svg>'
+    function render() {
+      $('nav').replaceChildren()
+      items.forEach(([name, cost, pic], i) => {
+        const b = document.createElement('button')
+        b.innerHTML =
+          icon(pic) +
+          name +
+          '<span>' +
+          (owned.has(i) ? 'Equipped' : cost ? cost + ' marks' : 'Count purse') +
+          '</span>'
+        b.setAttribute('aria-pressed', String(i === selected))
+        b.onclick = () => {
+          selected = i
+          render()
+          $('nav').children[i].focus({ preventScroll: true })
+        }
+        $('nav').append(b)
+      })
+      const [name, cost, pic, type, effect, line] = items[selected]
+      $('#money').textContent = '◆ ' + balance + ' marks'
+      $('#hero').innerHTML = icon(pic)
+      $('#type').textContent = type
+      $('h2').textContent = name
+      $('p').textContent = effect
+      $('blockquote').textContent = line
+      $('#buy').disabled = owned.has(selected) || cost > balance || !cost
+      $('#buy').textContent = !cost
+        ? balance + ' marks in your purse'
+        : owned.has(selected)
+          ? 'Equipped'
+          : cost > balance
+            ? 'Need ' + (cost - balance) + ' more marks'
+            : 'Buy for ' + cost + ' marks'
+    }
+    $('#buy').onclick = () => {
+      if ($('#buy').disabled) return
+      balance -= items[selected][1]
+      owned.add(selected)
+      $('[role=status]').textContent = items[selected][0] + ' equipped in preview.'
+      render()
+      $('nav').children[selected].focus({ preventScroll: true })
+    }
+    $('#reset').onclick = () => {
+      balance = 32
+      selected = 0
+      owned.clear()
+      $('[role=status]').textContent = 'Design preview · Purchases stay on this page.'
+      render()
+    }
+    render()
+  </script>
+</html>

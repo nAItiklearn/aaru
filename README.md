@@ -8,6 +8,10 @@ Five connected regions take you from the rising bridge to a windmill brake, link
 
 The [screenplay](SCRIPT.md) and [mission sheets](MISSIONS.md) describe the wider design. This playable adaptation tells the story through short dialogue and in-world animations. It starts in a separate save slot from the old bell prototype.
 
+## Story workshop
+
+The next proposal is [Leave the Light On](LEAVE-THE-LIGHT-ON.md). Read the [indie research notes](STORY-RESEARCH.md) and [encounter plan](CROSSINGS.md), or open [shop-study.html](shop-study.html) locally to inspect the illustrated inventory. These drafts are separate from the published game.
+
 ## Desktop controls
 
 | Input | Action |

@@ -15,3 +15,9 @@
 - [x] Connect the mill brake, paired mirrors, ice run, solar ring and parcel.
 - [ ] Expand character acting and environmental storytelling to cover the remaining screenplay details.
 - [ ] Measure Medium on a mid-range desktop GPU and tune toward 60 FPS.
+
+## Next story proposal, separate from the live campaign
+
+- [x] Research six indie games, draft [Leave the Light On](LEAVE-THE-LIGHT-ON.md) and test a standalone illustrated shop study.
+- [ ] Reproduce reported level skipping in the affected save. Test the [proposed progression rules](CROSSINGS.md) before replacing the current campaign.
+- [ ] Playtest the rope, reply and rescue with first-time players before committing to the full rewrite.
